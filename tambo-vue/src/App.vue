@@ -7,6 +7,7 @@ const cuponInput = ref('')
 const descuento = ref(0)
 const mensajeCupon = ref('')
 const carrito = ref([])
+const boletaGenerada = ref(null)
 
 const productos = ref([
   { id: 1, nombre: 'Inca Kola 500ml', categoria: 'Bebidas', precio: 3.50, stock: 24 },
@@ -62,11 +63,25 @@ const igv = computed(() => total.value - total.value / 1.18)
 
 const finalizarVenta = () => {
   if (carrito.value.length === 0) return
-  alert(`Venta procesada en Vue.js por S/ ${total.value.toFixed(2)}`)
+
+  boletaGenerada.value = {
+    numero: 'B001-' + String(Math.floor(100000 + Math.random() * 900000)),
+    fecha: new Date().toLocaleString('es-PE'),
+    items: carrito.value.map(item => ({ ...item })),
+    subtotal: subtotal.value,
+    descuento: descuento.value,
+    igv: igv.value,
+    total: total.value
+  }
+
   carrito.value = []
   descuento.value = 0
   cuponInput.value = ''
   mensajeCupon.value = ''
+}
+
+const imprimirBoleta = () => {
+  window.print()
 }
 </script>
 
@@ -149,6 +164,52 @@ const finalizarVenta = () => {
         </button>
       </aside>
     </main>
+
+    <!-- Modal Boleta Electrónica -->
+    <div v-if="boletaGenerada" class="modal-overlay" @click.self="boletaGenerada = null">
+      <div class="ticket-boleta">
+        <div class="ticket-header">
+          <h3>TIENDAS TAMBO S.A.C.</h3>
+          <p>RUC: 20601234567</p>
+          <p>Av. Javier Prado Este 4200 - Surco, Lima</p>
+          <hr />
+          <strong>BOLETA DE VENTA ELECTRÓNICA</strong>
+          <p class="num-boleta">{{ boletaGenerada.numero }}</p>
+          <small>Fecha: {{ boletaGenerada.fecha }}</small>
+        </div>
+
+        <table class="ticket-tabla">
+          <thead>
+            <tr>
+              <th>Cant.</th>
+              <th>Descripción</th>
+              <th class="derecha">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in boletaGenerada.items" :key="item.id">
+              <td>{{ item.cantidad }}</td>
+              <td>{{ item.nombre }}</td>
+              <td class="derecha">S/ {{ (item.precio * item.cantidad).toFixed(2) }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="ticket-totales">
+          <p><span>OP. GRAVADA:</span> <span>S/ {{ (boletaGenerada.total - boletaGenerada.igv).toFixed(2) }}</span></p>
+          <p v-if="boletaGenerada.descuento > 0"><span>DESCUENTO:</span> <span>- S/ {{ boletaGenerada.descuento.toFixed(2) }}</span></p>
+          <p><span>IGV (18%):</span> <span>S/ {{ boletaGenerada.igv.toFixed(2) }}</span></p>
+          <p class="ticket-total"><span>IMPORTE TOTAL:</span> <span>S/ {{ boletaGenerada.total.toFixed(2) }}</span></p>
+        </div>
+
+        <p class="ticket-footer">¡Gracias por su compra en Tambo!<br />Representación impresa de Boleta Electrónica</p>
+
+        <div class="ticket-acciones">
+          <button class="btn-imprimir" @click="imprimirBoleta">🖨️ Imprimir</button>
+          <button class="btn-cerrar" @click="boletaGenerada = null">Nueva Venta</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -182,4 +243,23 @@ const finalizarVenta = () => {
 .total-final { font-size: 1.3rem; font-weight: bold; color: #6c2d82; }
 .btn-pagar { width: 100%; background: #ffea28; color: #6c2d82; border: none; padding: 0.8rem; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 0.5rem; }
 .btn-pagar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Estilos del Ticket de Boleta */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; }
+.ticket-boleta { background: #fffdf7; width: 100%; max-width: 360px; padding: 1.5rem; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); font-family: 'Courier New', Courier, monospace; color: #111; border-top: 6px solid #6c2d82; }
+.ticket-header { text-align: center; font-size: 0.85rem; }
+.ticket-header h3 { margin: 0 0 0.2rem; font-size: 1.05rem; color: #6c2d82; }
+.ticket-header p { margin: 0.15rem 0; }
+.ticket-header hr { border: none; border-top: 1px dashed #999; margin: 0.7rem 0; }
+.num-boleta { font-weight: bold; font-size: 0.95rem; }
+.ticket-tabla { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.82rem; border-top: 1px dashed #999; border-bottom: 1px dashed #999; }
+.ticket-tabla th, .ticket-tabla td { padding: 0.4rem 0.2rem; text-align: left; }
+.ticket-tabla .derecha { text-align: right; }
+.ticket-totales { font-size: 0.85rem; }
+.ticket-totales p { display: flex; justify-content: space-between; margin: 0.25rem 0; }
+.ticket-total { font-weight: bold; font-size: 1rem; border-top: 1px dashed #999; padding-top: 0.4rem; margin-top: 0.4rem; color: #6c2d82; }
+.ticket-footer { text-align: center; font-size: 0.75rem; color: #555; margin: 1rem 0; }
+.ticket-acciones { display: flex; gap: 0.5rem; }
+.btn-imprimir { flex: 1; background: #ffea28; color: #6c2d82; border: none; padding: 0.6rem; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: system-ui, sans-serif; }
+.btn-cerrar { flex: 1; background: #6c2d82; color: white; border: none; padding: 0.6rem; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: system-ui, sans-serif; }
 </style>
