@@ -74,6 +74,8 @@ const finalizarVenta = () => {
     total: total.value
   }
 
+  console.log('Boleta Electrónica (JSON):', JSON.stringify(boletaGenerada.value, null, 2))
+
   carrito.value = []
   descuento.value = 0
   cuponInput.value = ''
